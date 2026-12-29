@@ -1040,6 +1040,49 @@
         : (URL_FROM === "ig" || URL_FROM === "instagram") ? "Instagram"
         : (URL_FROM === "fb" || URL_FROM === "facebook") ? "Facebook"
         : URL_FROM === "line" ? "LINE" : "";
+      /* 問卷引流：僅記錄來源、隨機訪次與作答階段，不傳送答案或聯絡資料。 */
+      var TRACK_SOURCES = ["ig_bio","ig_story","ig_dm","ig","threads_bio","threads_dm","threads","facebook","fb_dm","line_group","line_dm","line","event","business","friend","direct"];
+      var TRACK_SRC = cleanParam(URL_PARAMS.get("src")).toLowerCase();
+      if (TRACK_SOURCES.indexOf(TRACK_SRC) < 0 && !/^p_[a-f0-9]{24}$/.test(TRACK_SRC)) {
+        TRACK_SRC = URL_SOURCE === "Instagram" ? (URL_KEYWORD ? "ig_dm" : "ig")
+          : URL_SOURCE === "Threads" ? (URL_KEYWORD ? "threads_dm" : "threads")
+          : URL_SOURCE === "Facebook" ? (URL_KEYWORD ? "fb_dm" : "facebook")
+          : URL_SOURCE === "LINE" ? (URL_KEYWORD ? "line_dm" : "line")
+          : (URL_ENTRY === "business" || URL_ENTRY === "business-intro" || URL_PARAMS.get("page") === "business-intro") ? "business" : "direct";
+      }
+      var TRACK_INVITE = cleanParam(URL_PARAMS.get("invite")).toLowerCase();
+      if (!/^i_[a-f0-9]{24}$/.test(TRACK_INVITE)) TRACK_INVITE = "";
+      var TRACK_KEY = "im-super-visit-v1:" + TRACK_SRC + ":" + TRACK_INVITE + ":" + URL_KEYWORD;
+      function trackVisitId() {
+        try {
+          var previous = sessionStorage.getItem(TRACK_KEY);
+          if (/^v_[a-f0-9]{32}$/.test(previous || "")) return previous;
+        } catch (e) {}
+        var id = "v_";
+        try {
+          var bytes = new Uint8Array(16);
+          window.crypto.getRandomValues(bytes);
+          for (var i = 0; i < bytes.length; i++) id += ("0" + bytes[i].toString(16)).slice(-2);
+        } catch (e) {
+          for (var j = 0; j < 32; j++) id += Math.floor(Math.random() * 16).toString(16);
+        }
+        try { sessionStorage.setItem(TRACK_KEY, id); } catch (e) {}
+        return id;
+      }
+      var TRACK_VISIT = trackVisitId();
+      function trackingMeta(path) {
+        return {visitId: TRACK_VISIT, source: TRACK_SRC, invite: TRACK_INVITE,
+          path: ["health","business","both"].indexOf(path) >= 0 ? path : "",
+          keyword: URL_KEYWORD};
+      }
+      function trackEvent(stage, path) {
+        try {
+          if (!SUBMIT_ENDPOINT) return;
+          var body = JSON.stringify({eventType:"im_analytics_v1",stage:stage,tracking:trackingMeta(path)});
+          fetch(SUBMIT_ENDPOINT, {method:"POST",mode:"no-cors",keepalive:true,
+            headers:{"Content-Type":"text/plain;charset=utf-8"},body:body}).catch(function(){});
+        } catch (e) { /* 追蹤失敗不影響問卷使用 */ }
+      }
       var HAS_EXPLICIT_SOURCE = !!URL_SOURCE;
       /* 關鍵字承接：健康關鍵字進凍齡回春；對方主動表達事業興趣時，
          以事業關鍵字（升級／收入／合作）承接至久穩大事業。 */
@@ -2043,6 +2086,7 @@
 
       function startQuestionnaire(path, version, skipBasic) {
         state.path = path;
+        trackEvent("start", path);
         state.version = version === "lite" ? "lite" : "full";
         normalizeAnswers(state.path, state.version);
         if (!skipBasic) state.upgradedFromLite = false;
@@ -2614,7 +2658,7 @@
 
           '<label class="consent-label"><input type="checkbox" id="f-consent" aria-label="我同意資料使用說明（必填）"' + (sup.consent ? " checked" : "") + ' />' +
             '<span>' + esc(CONSENT_TEXT) + '<span class="req" style="color:var(--pink-deep);font-weight:700">（必填）</span></span></label>' +
-          '<p class="privacy-note">資料使用說明：你填寫的資料僅供 Super 了解保養需求、交流興趣與後續聯繫使用，不會公開個人填答內容。健康相關私人資料可略過，僅用於你同意的用途。送出後，本次填答資料將傳送給 Super。</p>' +
+          '<p class="privacy-note">資料使用說明：你填寫的資料僅供 Super 了解保養需求、交流興趣與後續聯繫使用，不會公開個人填答內容。健康相關私人資料可略過，僅用於你同意的用途。送出後，本次填答資料將傳送給 Super。為了解問卷使用情況，網站會記錄來源、隨機訪次編號與作答階段；成功送出後可與本次問卷編號連結。</p>' +
 
           '<div class="next-wrap"><button type="button" class="btn primary next-btn" data-submit>下一步：確認資料 →</button></div>' +
           '<p class="submit-hint" data-submit-hint aria-live="polite"></p>' +
@@ -2972,6 +3016,7 @@
         var pad2 = function (n) { return ("0" + n).slice(-2); };
         var submittedDate = now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate());
         return {
+          tracking: trackingMeta(state.path),
           submissionId: state.submissionId,
           submittedAt: now.toISOString(),
           submittedAtLocal: now.toLocaleString("zh-TW", { hour12: false }),
@@ -4691,6 +4736,7 @@
       }
 
       var URL_PAGE = URL_PARAMS.get("page");
+      if (URL_PAGE !== "business-intro" && window.location.hash !== "#business-intro") trackEvent("view", ENTRY_ROUTE);
       if (URL_PAGE === "business-intro" || window.location.hash === "#business-intro") {
         renderBusinessIntro();
       } else if (!restoreResult()) {
