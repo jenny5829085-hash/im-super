@@ -1025,6 +1025,8 @@
       </footer>
     </main>
 
+    <!-- 品牌網址分享中心：請保留共用追蹤檔與 view／start／tracking 掛接 -->
+    <script src="./im-super-tracking.js?v=2"></script>
     <script>
       var IG_URL = "https://www.instagram.com/chinyuhsi";
       var LINE_ID_URL = "https://line.me/ti/p/~chinyuhsiu";
@@ -1053,6 +1055,7 @@
       var HEALTH_KEYWORDS = ["養好", "凍齡", "睡眠", "氣色", "狀態", "經期", "測驗"];
       var BIZ_KEYWORDS = ["升級", "收入", "合作"];
       function keywordRoute(kw) {
+        if (kw === "測驗") return "";
         if (HEALTH_KEYWORDS.indexOf(kw) >= 0) return "health";
         if (BIZ_KEYWORDS.indexOf(kw) >= 0) return "business";
         return "";
@@ -1978,6 +1981,7 @@
 
       function startQuestionnaire(path, version, skipBasic) {
         state.path = path;
+        if (window.ImSuperTracking) window.ImSuperTracking.event("start", path);
         state.version = version === "lite" ? "lite" : "full";
         normalizeAnswers(state.path, state.version);
         if (!skipBasic) state.upgradedFromLite = false;
@@ -2573,7 +2577,7 @@
 
           '<label class="consent-label"><input type="checkbox" id="f-consent" aria-label="我同意資料使用說明（必填）"' + (sup.consent ? " checked" : "") + ' />' +
             '<span>' + esc(CONSENT_TEXT) + '<span class="req" style="color:var(--pink-deep);font-weight:700">（必填）</span></span></label>' +
-          '<p class="privacy-note">資料使用說明：你填寫的資料僅供 Super 了解保養需求、交流興趣與後續聯繫使用，不會公開個人填答內容。健康相關私人資料可略過，僅用於你同意的用途。送出後，本次填答資料將傳送給 Super。</p>' +
+          '<p class="privacy-note">資料使用說明：你填寫的資料僅供 Super 了解保養需求、交流興趣與後續聯繫使用，不會公開個人填答內容。健康相關私人資料可略過，僅用於你同意的用途。送出後，本次填答資料將傳送給 Super。網站記錄來源、隨機訪次編號及作答階段，供 Super 統計，送出後可與本次問卷編號連結。</p>' +
 
           '<div class="next-wrap"><button type="button" class="btn primary next-btn" data-submit>下一步：確認資料 →</button></div>' +
           '<p class="submit-hint" data-submit-hint aria-live="polite"></p>' +
@@ -2959,6 +2963,7 @@
         var pad2 = function (n) { return ("0" + n).slice(-2); };
         var submittedDate = now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate());
         return {
+          tracking: window.ImSuperTracking ? window.ImSuperTracking.meta(state.path) : null,
           submissionId: state.submissionId,
           submittedAt: now.toISOString(),
           submittedAtLocal: now.toLocaleString("zh-TW", { hour12: false }),
@@ -4728,6 +4733,7 @@
       }
 
       var URL_PAGE = URL_PARAMS.get("page");
+      if (window.ImSuperTracking) window.ImSuperTracking.event(URL_PAGE === "business-intro" || window.location.hash === "#business-intro" ? "intro" : "view", ENTRY_ROUTE);
       /* 每次打開都從開頭開始：先清掉舊版保存的結束頁，再顯示封面
          （事業介紹頁與指定入口連結維持原本的直達行為）。 */
       clearResult();
