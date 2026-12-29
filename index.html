@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
-    <title>把自己養好｜I'm Super</title>
+    <title>Super問卷調查</title>
     <meta name="description" content="把自己養好：凍齡回春、久穩大事業，或小孩才做選擇兩個都要，各有精簡版與深度規劃完整版。先把自己照顧好，再把好的狀態帶回家。" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -509,7 +509,9 @@
       .multi-hint{margin:14px 2px 0;font-size:13.5px;line-height:1.7;color:var(--muted)}
       .next-wrap{margin-top:18px;display:grid;gap:10px}
       .btn.next-btn{width:100%;border:1px solid var(--navy);font-family:inherit}
-      .btn.next-btn:disabled{opacity:.38;cursor:not-allowed;box-shadow:none}
+      .btn.next-btn:disabled,.btn.next-btn.is-incomplete{opacity:.38;box-shadow:none}
+      .type-hint.warn{color:#c1272d;font-weight:700}
+      .missing-flash{outline:2px solid #c1272d!important;outline-offset:3px;border-radius:14px}
       /* 事業開放題：隱私小字＋多行輸入 */
       .open-intro{
         margin:20px 0 0;padding:11px 16px;border:1px solid var(--gold-soft);
@@ -1040,50 +1042,6 @@
         : (URL_FROM === "ig" || URL_FROM === "instagram") ? "Instagram"
         : (URL_FROM === "fb" || URL_FROM === "facebook") ? "Facebook"
         : URL_FROM === "line" ? "LINE" : "";
-      /* 問卷引流：僅記錄來源、隨機訪次與作答階段，不傳送答案或聯絡資料。 */
-      var TRACK_SOURCES = ["ig_bio","ig_story","ig_dm","ig","threads_bio","threads_dm","threads","facebook","fb_dm","line_group","line_dm","line","event","business","friend","direct"];
-      var TRACK_SRC = cleanParam(URL_PARAMS.get("src")).toLowerCase();
-      if (TRACK_SOURCES.indexOf(TRACK_SRC) < 0 && !/^p_[a-f0-9]{24}$/.test(TRACK_SRC)) {
-        TRACK_SRC = URL_SOURCE === "Instagram" ? (URL_KEYWORD ? "ig_dm" : "ig")
-          : URL_SOURCE === "Threads" ? (URL_KEYWORD ? "threads_dm" : "threads")
-          : URL_SOURCE === "Facebook" ? (URL_KEYWORD ? "fb_dm" : "facebook")
-          : URL_SOURCE === "LINE" ? (URL_KEYWORD ? "line_dm" : "line")
-          : (URL_ENTRY === "business" || URL_ENTRY === "business-intro" || URL_PARAMS.get("page") === "business-intro") ? "business" : "direct";
-      }
-      var TRACK_INVITE = cleanParam(URL_PARAMS.get("invite")).toLowerCase();
-      if (!/^i_[a-f0-9]{24}$/.test(TRACK_INVITE)) TRACK_INVITE = "";
-      var TRACK_KEY = "im-super-visit-v1:" + TRACK_SRC + ":" + TRACK_INVITE + ":" + URL_KEYWORD;
-      function trackVisitId() {
-        try {
-          var previous = sessionStorage.getItem(TRACK_KEY);
-          if (/^v_[a-f0-9]{32}$/.test(previous || "")) return previous;
-        } catch (e) {}
-        var id = "v_";
-        try {
-          var bytes = new Uint8Array(16);
-          window.crypto.getRandomValues(bytes);
-          for (var i = 0; i < bytes.length; i++) id += ("0" + bytes[i].toString(16)).slice(-2);
-        } catch (e) {
-          for (var j = 0; j < 32; j++) id += Math.floor(Math.random() * 16).toString(16);
-        }
-        try { sessionStorage.setItem(TRACK_KEY, id); } catch (e) {}
-        return id;
-      }
-      var TRACK_VISIT = trackVisitId();
-      function trackingMeta(path) {
-        return {visitId: TRACK_VISIT, source: TRACK_SRC, invite: TRACK_INVITE,
-          path: ["health","business","both"].indexOf(path) >= 0 ? path : "",
-          keyword: URL_KEYWORD};
-      }
-      function trackEvent(stage, path) {
-        try {
-          if (!SUBMIT_ENDPOINT) return;
-          var body = JSON.stringify({eventType:"im_analytics_v1",stage:stage,tracking:trackingMeta(path)});
-          fetch(SUBMIT_ENDPOINT, {method:"POST",mode:"no-cors",keepalive:true,
-            headers:{"Content-Type":"text/plain;charset=utf-8"},body:body}).catch(function(){});
-        } catch (e) { /* 追蹤失敗不影響問卷使用 */ }
-      }
-      var HAS_EXPLICIT_SOURCE = !!URL_SOURCE;
       /* 關鍵字承接：健康關鍵字進凍齡回春；對方主動表達事業興趣時，
          以事業關鍵字（升級／收入／合作）承接至久穩大事業。 */
       var HEALTH_KEYWORDS = ["養好", "凍齡", "睡眠", "氣色", "狀態", "經期", "測驗"];
@@ -1629,21 +1587,8 @@
         return !!(state.gender && state.profile.name.trim() && state.profile.age && state.profile.city.trim());
       }
 
-      /* 結果還原：跳去 LINE 再回來回到結果頁。不保存聯繫方式、開放文字與社群帳號。 */
-      function saveResult() {
-        try {
-          localStorage.setItem(RESULT_KEY, JSON.stringify({
-            path: state.path, version: state.version, upgradedFromLite: state.upgradedFromLite,
-            gender: state.gender, profile: state.profile, region: state.region,
-            answers: state.answers, attended: state.attended,
-            channels: state.supplement.channels, consent: state.supplement.consent,
-            completed: state.completed, submitted: state.submitted,
-            submissionId: state.submissionId, source: state.source,
-            reportId: state.reportId, reportCreatedAt: state.reportCreatedAt,
-            previousReportId: state.previousReportId
-          }));
-        } catch (e) { /* 存不了就維持原本流程 */ }
-      }
+      /* 每次打開問卷都從封面（開頭）開始，不還原上次填完的結束頁；
+         同時清掉舊版存在瀏覽器裡的完成紀錄，避免停在結束頁。 */
       function clearResult() { try { localStorage.removeItem(RESULT_KEY); } catch (e) {} }
 
       /* 相同概念在精簡版／完整版／不同入口的選項文字不同，帶入時逐項映射；
@@ -1796,19 +1741,6 @@
         }
         return values.indexOf(v) >= 0;
       }
-      function answersComplete(path, gender, answers, version) {
-        if (!answers || typeof answers !== "object") return false;
-        return getQs(path, gender, version).every(function (q) {
-          if (q.type === "open") return true; /* 開放選填可略過 */
-          var values = q.options.map(optValue);
-          var v = answers[q.key];
-          if (q.alertTitle && ["yes", "no", "skip"].indexOf(answers.alertCheck) < 0) return false;
-          if (q.type === "multi") {
-            return Array.isArray(v) && v.length >= 1 && v.every(function (item) { return values.indexOf(item) >= 0; });
-          }
-          return values.indexOf(v) >= 0;
-        });
-      }
       function firstUndoneIndex(path, gender, version) {
         var qs = getQs(path, gender, version);
         for (var i = 0; i < qs.length; i++) {
@@ -1822,52 +1754,6 @@
         else { state.qIndex = idx; renderQuestion(); }
         scrollTop();
       }
-      function restoreResult() {
-        var saved;
-        try { saved = JSON.parse(localStorage.getItem(RESULT_KEY) || "null"); } catch (e) { return false; }
-        if (!saved || typeof saved !== "object" || !saved.completed) return false;
-        var path = saved.path;
-        if (path !== "health" && path !== "business" && path !== "both") return false;
-        if (saved.gender !== "female" && saved.gender !== "male") return false;
-        if (!saved.profile || !saved.profile.name || AGE_OPTIONS.indexOf(saved.profile.age) < 0 || !saved.profile.city) return false;
-        if (saved.answers && typeof saved.answers.action === "string") {
-          saved.answers.action = [saved.answers.action];
-        }
-        var savedVersion = saved.version === "lite" ? "lite" : "full";
-        /* 舊版已完成紀錄遷移到新選項後再驗證，避免更新後結果頁消失 */
-        var keepAnswers = state.answers;
-        state.answers = saved.answers && typeof saved.answers === "object" ? saved.answers : {};
-        normalizeAnswers(path, savedVersion);
-        saved.answers = state.answers;
-        state.answers = keepAnswers;
-        if (!answersComplete(path, saved.gender, saved.answers, savedVersion)) return false;
-        if (ENTRY_ROUTE && path !== ENTRY_ROUTE) return false;
-        if (ENTRY_ROUTE === "business" && HAS_EXPLICIT_SOURCE && saved.source !== URL_SOURCE) return false;
-        state.path = path;
-        state.version = savedVersion;
-        state.upgradedFromLite = !!saved.upgradedFromLite;
-        state.gender = saved.gender;
-        state.profile = { name: saved.profile.name, age: saved.profile.age, city: saved.profile.city };
-        state.region = saved.region && typeof saved.region === "object"
-          ? { category: saved.region.category || "", willingness: saved.region.willingness || "",
-              travelCities: Array.isArray(saved.region.travelCities) ? saved.region.travelCities : [] }
-          : freshRegion();
-        state.answers = saved.answers;
-        state.attended = saved.attended || "";
-        state.supplement.channels = Array.isArray(saved.channels) ? saved.channels : [];
-        state.supplement.consent = !!saved.consent;
-        state.completed = true;
-        state.submitted = !!saved.submitted;
-        state.submissionId = saved.submissionId || "";
-        state.reportId = saved.reportId || "";
-        state.reportCreatedAt = saved.reportCreatedAt || "";
-        state.previousReportId = saved.previousReportId || "";
-        state.source = HAS_EXPLICIT_SOURCE ? URL_SOURCE : (saved.source || URL_SOURCE);
-        renderResult();
-        return true;
-      }
-
-
       /* ---------- 第一頁封面：自我介紹＋常問問題，看完再開始選擇 ---------- */
       var COVER_FAQ_GROUPS = [
         {
@@ -1936,7 +1822,7 @@
       }
 
       function renderCover() {
-        document.title = "把自己養好｜I'm Super";
+        document.title = "Super問卷調查";
         setAccent("#96762f");
         var faqIndex = 0;
         var faqHTML = COVER_FAQ_GROUPS.map(function (group, gi) {
@@ -2048,7 +1934,7 @@
         both: "健康交流與事業發展，一起規劃。"
       };
       function renderVersion(path) {
-        document.title = "把自己養好｜I'm Super";
+        document.title = "Super問卷調查";
         state.path = path;
         var meta = PATH_META[path];
         setAccent(meta.accent);
@@ -2086,7 +1972,6 @@
 
       function startQuestionnaire(path, version, skipBasic) {
         state.path = path;
-        trackEvent("start", path);
         state.version = version === "lite" ? "lite" : "full";
         normalizeAnswers(state.path, state.version);
         if (!skipBasic) state.upgradedFromLite = false;
@@ -2215,9 +2100,15 @@
         function refreshNext() {
           if (!isMulti) return;
           var ok = ansArr(q.key).length >= 1 && (!q.alertTitle || !!ans("alertCheck"));
-          stage.querySelector("[data-next]").disabled = !ok;
+          /* 不用 disabled 鎖死按鈕：還沒選完時點按要能提示缺什麼，
+             避免使用者覺得按了沒反應、無法送出。 */
+          stage.querySelector("[data-next]").classList.toggle("is-incomplete", !ok);
           var counter = stage.querySelector("[data-sel-count]");
           if (counter) counter.textContent = ansArr(q.key).length;
+          if (ok) {
+            var hintEl = stage.querySelector(".type-hint");
+            if (hintEl) hintEl.classList.remove("warn");
+          }
         }
 
         if (isMulti) {
@@ -2258,7 +2149,21 @@
               refreshNext();
             });
           });
-          stage.querySelector("[data-next]").addEventListener("click", function () { advance(); });
+          stage.querySelector("[data-next]").addEventListener("click", function () {
+            if (!ansArr(q.key).length || (q.alertTitle && !ans("alertCheck"))) {
+              var hint = stage.querySelector(".type-hint");
+              if (hint) {
+                hint.classList.add("warn");
+                hint.textContent = !ansArr(q.key).length
+                  ? "還需要完成：請先選擇至少一項，再前往下一步。"
+                  : "還需要完成：請先回答上方的重要健康訊號確認（有／無／暫時跳過）。";
+                hint.scrollIntoView({ behavior: "smooth", block: "center" });
+              }
+              refreshNext();
+              return;
+            }
+            advance();
+          });
         } else if (isOpen) {
           var openInput = stage.querySelector("[data-open-answer]");
           openInput.addEventListener("input", function () {
@@ -2381,8 +2286,8 @@
         var hint = stage.querySelector("[data-health-action-hint]");
         function refresh() {
           var missing = !actionList().length;
-          nextBtn.disabled = missing;
-          hint.textContent = missing ? "請至少選擇一項交流方式。" : "";
+          nextBtn.classList.toggle("is-incomplete", missing);
+          hint.textContent = missing ? "還需要完成：請至少選擇一項交流方式。" : "";
         }
         stage.querySelectorAll("[data-health-action]").forEach(function (btn) {
           btn.addEventListener("click", function () {
@@ -2410,7 +2315,11 @@
           });
         });
         nextBtn.addEventListener("click", function () {
-          if (nextBtn.disabled) return;
+          if (!actionList().length) {
+            refresh();
+            hint.scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+          }
           renderSupplement();
           scrollTop();
         });
@@ -2658,7 +2567,7 @@
 
           '<label class="consent-label"><input type="checkbox" id="f-consent" aria-label="我同意資料使用說明（必填）"' + (sup.consent ? " checked" : "") + ' />' +
             '<span>' + esc(CONSENT_TEXT) + '<span class="req" style="color:var(--pink-deep);font-weight:700">（必填）</span></span></label>' +
-          '<p class="privacy-note">資料使用說明：你填寫的資料僅供 Super 了解保養需求、交流興趣與後續聯繫使用，不會公開個人填答內容。健康相關私人資料可略過，僅用於你同意的用途。送出後，本次填答資料將傳送給 Super。為了解問卷使用情況，網站會記錄來源、隨機訪次編號與作答階段；成功送出後可與本次問卷編號連結。</p>' +
+          '<p class="privacy-note">資料使用說明：你填寫的資料僅供 Super 了解保養需求、交流興趣與後續聯繫使用，不會公開個人填答內容。健康相關私人資料可略過，僅用於你同意的用途。送出後，本次填答資料將傳送給 Super。</p>' +
 
           '<div class="next-wrap"><button type="button" class="btn primary next-btn" data-submit>下一步：確認資料 →</button></div>' +
           '<p class="submit-hint" data-submit-hint aria-live="polite"></p>' +
@@ -2682,18 +2591,24 @@
           var n = validContactCount();
           countEl.textContent = "已填寫 " + n + " 項有效聯繫資料" + (n >= 2 ? "，可以進行下一步。" : "，還需要至少 " + (2 - n) + " 項。");
           var missing = [];
-          if (!state.profile.name.trim()) missing.push("稱呼");
-          if (!state.profile.age) missing.push("年齡區間");
-          if (!state.profile.city.trim()) missing.push("居住城市");
+          if (!state.profile.name.trim()) missing.push({ label: "稱呼", el: stage.querySelector("#f-name") });
+          if (!state.profile.age) missing.push({ label: "年齡區間", el: stage.querySelector("[data-age]") });
+          if (!state.profile.city.trim()) missing.push({ label: "居住城市", el: stage.querySelector("#f-city") });
           else if (regionCategory() === "其他地區") {
-            if (!state.region.willingness) missing.push("實體交流意願");
-            else if (regionWilling() && !state.region.travelCities.length) missing.push("可前往的城市（至少一座）");
+            if (!state.region.willingness) missing.push({ label: "實體交流意願", el: stage.querySelector("[data-region-block]") });
+            else if (regionWilling() && !state.region.travelCities.length) missing.push({ label: "可前往的城市（至少一座）", el: stage.querySelector("[data-region-block]") });
           }
-          if (n < 2) missing.push("至少兩項有效聯繫資料");
-          if (!sup.contactTimes.length) missing.push("方便聯繫的時間（至少選一個）");
-          if (!sup.consent) missing.push("資料使用同意勾選");
-          submitBtn.disabled = missing.length > 0;
-          hint.textContent = missing.length ? "還需要完成：" + missing.join("、") + "。" : "";
+          if (n < 2) missing.push({ label: "至少兩項有效聯繫資料", el: stage.querySelector("[data-contact]") });
+          if (!sup.contactTimes.length) missing.push({ label: "方便聯繫的時間（至少選一個）", el: stage.querySelector("[data-ctime]") });
+          if (!sup.consent) missing.push({ label: "資料使用同意勾選", el: stage.querySelector("#f-consent") });
+          /* 不用 disabled 鎖死送出鈕：手機自動填入不一定觸發 input 事件，
+             鎖死會讓已填好的欄位看起來像無法送出。改為點按時重新檢查，
+             缺什麼就捲到那個欄位並以紅字提示。 */
+          submitBtn.classList.toggle("is-incomplete", missing.length > 0);
+          hint.textContent = missing.length
+            ? "還需要完成：" + missing.map(function (m) { return m.label; }).join("、") + "。"
+            : "";
+          return missing;
         }
         /* 實體交流地區：依居住城市即時判斷；主要地區就近交流，其他地區詢問前往意願 */
         var lastRegionCategory = null;
@@ -2756,12 +2671,17 @@
             });
           });
         }
-        stage.querySelector("#f-name").addEventListener("input", refresh);
-        stage.querySelector("#f-city").addEventListener("input", function () {
+        ["input", "change", "blur"].forEach(function (ev) {
+          stage.querySelector("#f-name").addEventListener(ev, refresh);
+        });
+        function cityChanged() {
           collect();
           var cat = state.profile.city.trim() ? regionCategory() : "";
           if (cat !== lastRegionCategory) renderRegionBlock();
           refresh();
+        }
+        ["input", "change", "blur"].forEach(function (ev) {
+          stage.querySelector("#f-city").addEventListener(ev, cityChanged);
         });
         stage.querySelectorAll("[data-age]").forEach(function (chip) {
           chip.addEventListener("click", function () {
@@ -2796,14 +2716,31 @@
             refresh();
           });
         });
-        stage.querySelector("#f-open").addEventListener("input", collect);
+        ["input", "change", "blur"].forEach(function (ev) {
+          stage.querySelector("#f-open").addEventListener(ev, collect);
+        });
         stage.querySelectorAll("[data-contact]").forEach(function (input) {
-          input.addEventListener("input", refresh);
+          ["input", "change", "blur"].forEach(function (ev) {
+            input.addEventListener(ev, refresh);
+          });
         });
         stage.querySelector("#f-consent").addEventListener("change", refresh);
         submitBtn.addEventListener("click", function () {
-          refresh();
-          if (submitBtn.disabled) return;
+          /* 點按當下重新讀取所有欄位（含手機自動填入的值）再判斷 */
+          cityChanged();
+          var missing = refresh();
+          if (missing.length) {
+            var first = missing[0].el;
+            if (first) {
+              first.classList.add("missing-flash");
+              setTimeout(function () { first.classList.remove("missing-flash"); }, 2400);
+              first.scrollIntoView({ behavior: "smooth", block: "center" });
+              if (first.focus) setTimeout(function () { first.focus({ preventScroll: true }); }, 450);
+            } else {
+              hint.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+            return;
+          }
           if (!state.submissionId) state.submissionId = newSubmissionId();
           renderConfirm();
           scrollTop();
@@ -3016,7 +2953,6 @@
         var pad2 = function (n) { return ("0" + n).slice(-2); };
         var submittedDate = now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate());
         return {
-          tracking: trackingMeta(state.path),
           submissionId: state.submissionId,
           submittedAt: now.toISOString(),
           submittedAtLocal: now.toLocaleString("zh-TW", { hour12: false }),
@@ -3097,14 +3033,28 @@
         };
       }
 
-      function sendPayload() {
-        if (!SUBMIT_ENDPOINT) return Promise.reject(new Error("not-configured"));
+      function sendPayloadOnce() {
         var controller = window.AbortController ? new AbortController() : null;
-        var timer = controller ? setTimeout(function () { controller.abort(); }, 20000) : null;
+        var timedOut = false;
+        /* 後台需寫入試算表、報告書並寄通知信，手機網路下可能超過 20 秒；
+           等待上限放寬到 60 秒，避免資料其實已送達卻被前端判定失敗。 */
+        var timer = controller ? setTimeout(function () {
+          timedOut = true;
+          controller.abort();
+        }, 60000) : null;
+        var body;
+        try {
+          body = JSON.stringify(buildPayload());
+        } catch (e) {
+          if (timer) clearTimeout(timer);
+          var buildErr = new Error("build-failed");
+          buildErr.detail = String(e && e.message || e);
+          return Promise.reject(buildErr);
+        }
         return fetch(SUBMIT_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(buildPayload()),
+          body: body,
           signal: controller ? controller.signal : undefined
         }).then(function (res) {
           if (timer) clearTimeout(timer);
@@ -3112,28 +3062,59 @@
             var data = null;
             try { data = JSON.parse(text); } catch (e) { /* 非 JSON 視為未確認成功 */ }
             if (res.ok && data && data.ok === true) return data;
-            throw new Error("bad-response");
+            var err = new Error("bad-response");
+            err.detail = "HTTP " + res.status +
+              (data && data.error ? "：" + String(data.error).slice(0, 160) : "");
+            throw err;
           });
         }).catch(function (err) {
           if (timer) clearTimeout(timer);
+          if (timedOut) throw new Error("timeout");
           throw err;
+        });
+      }
+      function sendPayload() {
+        if (!SUBMIT_ENDPOINT) return Promise.reject(new Error("not-configured"));
+        if (!state.submissionId) state.submissionId = newSubmissionId();
+        /* 失敗自動以同一個送出編號重送一次：後台以送出編號去重，
+           第一次若其實已寫入，第二次會回傳已收到，不會重複建立名單。 */
+        return sendPayloadOnce().catch(function (err) {
+          if (err && err.message === "build-failed") throw err;
+          return new Promise(function (resolve) { setTimeout(resolve, 1500); })
+            .then(sendPayloadOnce);
         });
       }
 
       var sending = false;
       function bindSend(btn, statusEl, retryLabel) {
         btn.addEventListener("click", function () {
-          if (sending || state.submitted) return;
+          if (sending) {
+            if (statusEl) statusEl.textContent = "正在傳送中，請稍候，不要重複點按…";
+            return;
+          }
+          if (state.submitted) {
+            if (statusEl) statusEl.textContent = "這份問卷已經送出成功，正在前往完成頁…";
+            renderResult();
+            scrollTop();
+            return;
+          }
           sending = true;
           btn.disabled = true;
           btn.textContent = "送出中，請稍候…";
-          if (statusEl) statusEl.textContent = "正在傳送完整資料給 Super…";
+          if (statusEl) statusEl.textContent = "正在傳送完整資料給 Super，網路較慢時可能需要一點時間…";
           sendPayload().then(function () {
             sending = false;
             state.completed = true;
             state.submitted = true;
-            saveResult();
-            renderResult();
+            try {
+              renderResult();
+            } catch (e) {
+              /* 資料已送出成功，結果頁整理失敗也不能讓畫面卡在送出中 */
+              stage.innerHTML = '<div class="fade"><h2>資料已成功送出</h2>' +
+                '<div class="route-card"><p>謝謝你認真完成這份問卷，Super 會依你選擇的交流方式與你聯繫。期待與你相識。</p></div>' +
+                successBlockHTML() + '</div>';
+              bindResult();
+            }
             scrollTop();
           }, function (err) {
             sending = false;
@@ -3147,14 +3128,19 @@
         var meta = PATH_META[state.path];
         setAccent(meta.accent);
         var notConfigured = err && err.message === "not-configured";
+        var reason = !err ? "" :
+          err.message === "timeout" ? "後台回應逾時" :
+          err.message === "bad-response" ? "後台回應異常" + (err.detail ? "（" + err.detail + "）" : "") :
+          err.message === "build-failed" ? "資料整理失敗" + (err.detail ? "（" + err.detail + "）" : "") :
+          "網路連線失敗";
         stage.innerHTML =
           '<div class="fade">' +
-          '<p class="kicker">' + esc(meta.name) + '</p>' +
+          '<p class="kicker">' + esc(meta.name) + '・' + versionLabel(state.version) + '</p>' +
           '<h2>資料還沒有送出成功</h2>' +
           '<div class="route-card"><p>' +
             (notConfigured
               ? "目前後台串接尚未完成設定，所以這次資料沒有送出。你的填答內容都還保留著，沒有遺失；你可以先複製摘要傳給 Super，或稍後再重新送出。"
-              : "傳送沒有成功，你的填答內容都還保留著，沒有遺失。請檢查網路後重新送出；重新送出會使用同一個送出編號，不會重複建立名單。") +
+              : "傳送沒有成功（原因：" + esc(reason) + "），你的填答內容都還保留著，沒有遺失。請檢查網路後重新送出；重新送出會使用同一個送出編號，不會重複建立名單。") +
           '</p></div>' +
           '<div class="next-wrap"><button type="button" class="btn primary next-btn" data-retry>重新送出 →</button></div>' +
           '<p class="submit-status" data-send-status aria-live="polite"></p>' +
@@ -4736,15 +4722,15 @@
       }
 
       var URL_PAGE = URL_PARAMS.get("page");
-      if (URL_PAGE !== "business-intro" && window.location.hash !== "#business-intro") trackEvent("view", ENTRY_ROUTE);
+      /* 每次打開都從開頭開始：先清掉舊版保存的結束頁，再顯示封面
+         （事業介紹頁與指定入口連結維持原本的直達行為）。 */
+      clearResult();
       if (URL_PAGE === "business-intro" || window.location.hash === "#business-intro") {
         renderBusinessIntro();
-      } else if (!restoreResult()) {
-        if (ENTRY_ROUTE) {
-          renderVersion(ENTRY_ROUTE);
-        } else {
-          renderCover();
-        }
+      } else if (ENTRY_ROUTE) {
+        renderVersion(ENTRY_ROUTE);
+      } else {
+        renderCover();
       }
     </script>
   </body>
