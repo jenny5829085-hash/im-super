@@ -947,14 +947,55 @@
       .report-sign{margin-top:26px;text-align:center;font-family:"Noto Serif TC",serif;font-weight:900;color:var(--navy);font-size:20px;letter-spacing:.08em;line-height:1.8}
       .report-sign span{display:block;margin-top:8px;font-family:"Noto Sans TC",sans-serif;font-weight:500;font-size:12.5px;letter-spacing:.1em;color:var(--muted)}
       @media (prefers-reduced-motion:reduce){.next-entry{transition:none}}
+
+      /* ===== PDF：一頁一頁完整排版（A4 比例的獨立頁面，不切斷章節與卡片） =====
+         下載時把報告拆成一張張 A4 比例的 .pdf-page，逐頁渲染後組裝，
+         每頁都有完整邊界、頁尾與頁碼；內容較多的頁面整頁等比縮放，不跨頁切割。 */
+      .pdf-holder{position:fixed;left:-10000px;top:0;width:720px;background:#fffdf8}
+      .pdf-page{
+        position:relative;width:720px;overflow:hidden;background:#fffdf8;
+        padding:48px 48px 36px;
+      }
+      .pdf-page::before{
+        content:"";position:absolute;inset:0 0 auto 0;height:7px;
+        background:linear-gradient(100deg,#eec9cf 0%,#f3d9dd 22%,#cfe0d8 45%,#e3cfa3 70%,#c9d4e6 100%);
+      }
+      .pdf-page.final{min-height:1018px;display:flex;flex-direction:column}
+      .pdf-page-body{flex:1;display:flex;flex-direction:column}
+      .pdf-page.cover-page .pdf-page-body,
+      .pdf-page.center-page .pdf-page-body{justify-content:center}
+      .pdf-footer{
+        margin-top:30px;padding-top:14px;border-top:1px solid var(--line);
+        display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+        font-size:12.5px;letter-spacing:.1em;color:var(--muted);
+      }
+      .pdf-footer .f-brand{font-family:"Noto Serif TC",serif;font-weight:900;color:var(--navy);letter-spacing:.18em}
+      .pdf-footer .f-page{flex:none;font-variant-numeric:tabular-nums}
+      /* PDF 頁面固定用桌面版面排版，不受手機視窗寬度影響 */
+      .pdf-holder .dir-grid{grid-template-columns:1fr 1fr}
+      .pdf-holder .week-grid{grid-template-columns:1fr 1fr}
+      .pdf-holder .report-cover{padding:52px 40px 44px}
+      .pdf-holder .report-cover h2{font-size:38px}
+      .pdf-holder .report-slogan{font-size:18px}
+      .pdf-holder .report-chapter{margin-top:34px}
+      .pdf-holder .pdf-page-body > .report-chapter:first-child{margin-top:0}
+      .pdf-holder .chapter-head h3{font-size:24px}
+      .pdf-holder .report-chapter p,
+      .pdf-holder .report-list{font-size:16px}
+      .pdf-holder .dir-card h4,.pdf-holder .rec-card h4{font-size:19px}
+      .pdf-holder .unlock-card{display:none}
+
       @media print{
+        @page{size:A4;margin:12mm}
         body{background:#fff}
         .brand,footer,.report-tools,.report-status,.unlock-card,.success-block,.final-cta,.copy-box,.secondary-links{display:none !important}
         .wrap{max-width:none;padding:0}
         .card{box-shadow:none;border:none;border-radius:0;padding:0}
         .card::before,.silk{display:none}
-        .report-cover,.dir-card,.rec-card,.week-card,.track-wrap,.next-entry{break-inside:avoid}
-        .report-chapter{break-inside:auto}
+        .report-cover{break-inside:avoid;break-after:page}
+        .report-chapter,.report-note,.report-sign,.health-alert{break-inside:avoid}
+        .dir-card,.rec-card,.week-card,.track-wrap,.next-entry{break-inside:avoid}
+        .dir-grid,.week-grid{grid-template-columns:1fr 1fr}
       }
     </style>
   </head>
@@ -4244,20 +4285,133 @@
         return html + '</div>';
       }
 
-      /* PDF 下載：以畫面渲染產生 PDF，繁體中文不亂碼；
+      /* PDF 下載：一頁一頁完整排版。先把報告拆成 A4 比例的獨立頁面
+         （封面獨立一頁、章節完整不切割、每頁附頁尾與頁碼），
+         再逐頁渲染組裝成 PDF，繁體中文不亂碼，也不會有內容被切一半跨頁。
          下載版只含報告本身，不顯示電話、LINE ID 與消費預算。 */
+      var PDF_PAGE_H = 1018; /* 720px 寬對應 A4 的頁高（720 × 297 ÷ 210） */
       var pdfLibPromise = null;
-      function loadPdfLib() {
-        if (window.html2pdf) return Promise.resolve();
-        if (pdfLibPromise) return pdfLibPromise;
-        pdfLibPromise = new Promise(function (resolve, reject) {
+      function loadScriptOnce(src) {
+        return new Promise(function (resolve, reject) {
           var s = document.createElement("script");
-          s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+          s.src = src;
           s.onload = function () { resolve(); };
-          s.onerror = function () { pdfLibPromise = null; reject(new Error("pdf-lib")); };
+          s.onerror = function () { reject(new Error("pdf-lib")); };
           document.head.appendChild(s);
         });
+      }
+      function loadPdfLib() {
+        if (window.html2canvas && window.jspdf && window.jspdf.jsPDF) return Promise.resolve();
+        if (pdfLibPromise) return pdfLibPromise;
+        pdfLibPromise = Promise.all([
+          loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),
+          loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")
+        ]).then(function () {
+          if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+            throw new Error("pdf-lib");
+          }
+        }, function (err) {
+          pdfLibPromise = null;
+          throw err;
+        });
         return pdfLibPromise;
+      }
+      /* 把報告拆成一頁一頁：封面獨立一頁；每個章節完整保留，
+         依實際高度依序排入頁面，放不下就整章移到下一頁，絕不切斷。
+         結尾的提醒與落款綁在一起，不會被拆散。 */
+      function buildPdfPages(reportEl) {
+        var clone = reportEl.cloneNode(true);
+        clone.querySelectorAll(".report-tools,.report-status,.unlock-card").forEach(function (n) {
+          n.parentNode.removeChild(n);
+        });
+        var blocks = Array.prototype.slice.call(clone.children);
+        var holder = document.createElement("div");
+        holder.className = "pdf-holder";
+        holder.setAttribute("aria-hidden", "true");
+        document.body.appendChild(holder);
+        var pages = [];
+        function newPage(cls) {
+          var page = document.createElement("div");
+          page.className = "pdf-page" + (cls ? " " + cls : "");
+          var body = document.createElement("div");
+          body.className = "pdf-page-body";
+          page.appendChild(body);
+          holder.appendChild(page);
+          pages.push(page);
+          return page;
+        }
+        function pageBody(page) { return page.querySelector(".pdf-page-body"); }
+
+        /* 第一頁：封面 */
+        if (blocks.length) pageBody(newPage("cover-page")).appendChild(blocks[0]);
+
+        /* 章節為完整單位；章節之後的提醒＋落款綁成一組 */
+        var units = [];
+        var tail = [];
+        blocks.slice(1).forEach(function (b) {
+          if (b.classList.contains("report-chapter") && !tail.length) units.push(b);
+          else tail.push(b);
+        });
+        if (tail.length) {
+          var closing = document.createElement("div");
+          closing.className = "pdf-closing";
+          tail.forEach(function (b) { closing.appendChild(b); });
+          units.push(closing);
+        }
+
+        /* 依序排頁：預留頁尾高度，放不下的整章移到下一頁 */
+        var packLimit = PDF_PAGE_H - 72;
+        var current = null;
+        units.forEach(function (unit) {
+          if (!current) current = newPage("");
+          pageBody(current).appendChild(unit);
+          if (current.offsetHeight > packLimit && pageBody(current).children.length > 1) {
+            current = newPage("");
+            pageBody(current).appendChild(unit);
+          }
+        });
+
+        /* 補上頁尾與頁碼，並把每頁撐滿 A4 高度 */
+        pages.forEach(function (page, i) {
+          var body = pageBody(page);
+          if (body.children.length === 1 &&
+              body.firstChild.classList.contains("pdf-closing")) {
+            page.classList.add("center-page");
+          }
+          var footer = document.createElement("div");
+          footer.className = "pdf-footer";
+          footer.innerHTML = '<span><span class="f-brand">I\'M SUPER</span>' +
+            '　我的凍齡回春生活藍圖・' + esc(reportEdition()) + '</span>' +
+            '<span class="f-page">' + (i + 1) + " / " + pages.length + "</span>";
+          page.appendChild(footer);
+          page.classList.add("final");
+        });
+        return { holder: holder, pages: pages };
+      }
+      /* 逐頁渲染，每頁完整放進一張 A4；內容較多的頁面整頁等比縮小，不切割 */
+      function renderPdfPages(pages, filename, statusEl) {
+        var doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+        var chain = Promise.resolve();
+        pages.forEach(function (page, i) {
+          chain = chain.then(function () {
+            if (statusEl) {
+              statusEl.textContent = "正在產生你的個人專屬 PDF…（第 " +
+                (i + 1) + " / " + pages.length + " 頁）";
+            }
+            return window.html2canvas(page, {
+              scale: 2, useCORS: true, backgroundColor: "#fffdf8", logging: false
+            });
+          }).then(function (canvas) {
+            if (i > 0) doc.addPage();
+            doc.setFillColor(255, 253, 248);
+            doc.rect(0, 0, 210, 297, "F");
+            var ratio = Math.min(210 / canvas.width, 297 / canvas.height);
+            var w = canvas.width * ratio;
+            var h = canvas.height * ratio;
+            doc.addImage(canvas.toDataURL("image/jpeg", 0.96), "JPEG", (210 - w) / 2, 0, w, h);
+          });
+        });
+        return chain.then(function () { doc.save(filename); });
       }
       function recordReportDownload() {
         if (!SUBMIT_ENDPOINT || !state.reportId) return;
@@ -4283,34 +4437,20 @@
         var original = btn.textContent;
         btn.textContent = "PDF 產生中，請稍候…";
         if (statusEl) statusEl.textContent = "正在產生你的個人專屬 PDF…";
-        loadPdfLib().then(function () {
-          var clone = reportEl.cloneNode(true);
-          clone.querySelectorAll(".report-tools,.report-status,.unlock-card").forEach(function (n) {
-            n.parentNode.removeChild(n);
-          });
-          var holder = document.createElement("div");
-          holder.style.cssText = "position:fixed;left:-10000px;top:0;width:760px;background:#fffdf8;padding:28px;";
-          holder.appendChild(clone);
-          document.body.appendChild(holder);
+        var built = null;
+        var fontsReady = (document.fonts && document.fonts.ready)
+          ? document.fonts.ready : Promise.resolve();
+        Promise.all([loadPdfLib(), fontsReady]).then(function () {
+          built = buildPdfPages(reportEl);
           var filename = "我的凍齡回春生活藍圖-" + reportEdition() + "-" +
             String(state.profile.name || "專屬報告").replace(/[\\/:*?"<>|]/g, "") + ".pdf";
-          return window.html2pdf().set({
-            margin: [10, 10, 12, 10],
-            filename: filename,
-            image: { type: "jpeg", quality: 0.96 },
-            html2canvas: { scale: 2, useCORS: true, backgroundColor: "#fffdf8" },
-            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-            pagebreak: { mode: ["css", "legacy"],
-              avoid: [".report-cover", ".dir-card", ".rec-card", ".week-card", ".next-entry", ".track-wrap"] }
-          }).from(clone).save().then(function () {
-            document.body.removeChild(holder);
-            recordReportDownload();
-            if (statusEl) statusEl.textContent = "PDF 已下載完成，祝你把自己養得越來越好。";
-          }, function (err) {
-            if (holder.parentNode) document.body.removeChild(holder);
-            throw err;
-          });
+          return renderPdfPages(built.pages, filename, statusEl);
+        }).then(function () {
+          if (built && built.holder.parentNode) document.body.removeChild(built.holder);
+          recordReportDownload();
+          if (statusEl) statusEl.textContent = "PDF 已下載完成，祝你把自己養得越來越好。";
         }).catch(function () {
+          if (built && built.holder.parentNode) document.body.removeChild(built.holder);
           if (statusEl) statusEl.textContent =
             "PDF 產生沒有成功，請檢查網路後再試一次；你的報告仍完整保留在這一頁，也可以先截圖保存。";
         }).then(function () {
