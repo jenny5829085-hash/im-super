@@ -248,7 +248,7 @@ footer .disclaimer{margin:38px auto 0;max-width:640px;font-size:13px;line-height
   <p class="sub">2027｜與6位事業夥伴，共創未來20年的財富格局。</p>
   <p class="creed">先把自己照顧好，再把好的狀態帶回家。</p>
   <div class="cta-row">
-    <a class="hero-btn primary" href="https://jenny5829085-hash.github.io/im-super/?path=business" target="_blank" rel="noopener">
+    <a class="hero-btn primary" href="https://jenny5829085-hash.github.io/im-super/?path=business&amp;src=business&amp;entry=business-intro" target="_blank" rel="noopener">
       <span class="t">填寫事業問卷 →</span>
       <span class="s">了解事業合作與90天成長計畫</span>
     </a>
@@ -496,7 +496,7 @@ footer .disclaimer{margin:38px auto 0;max-width:640px;font-size:13px;line-height
     <p>其他地區的朋友，歡迎主動安排時間前往交流。</p>
   </div>
   <div class="actions">
-    <a class="action primary" href="https://jenny5829085-hash.github.io/im-super/?path=business" target="_blank" rel="noopener">
+    <a class="action primary" href="https://jenny5829085-hash.github.io/im-super/?path=business&amp;src=business&amp;entry=business-intro" target="_blank" rel="noopener">
       <span class="t">了解事業合作與90天成長計畫 →</span>
       <span class="s">填寫事業問卷，了解你的目標，安排適合你的下一步</span>
     </a>
@@ -520,31 +520,23 @@ footer .disclaimer{margin:38px auto 0;max-width:640px;font-size:13px;line-height
   <div class="brandline">I’m Super</div>
   <div class="pillars">高級服務｜健康逆齡｜信任成交｜系統倍增｜主權人生</div>
   <p class="disclaimer">實際收益因個人投入、商品銷售、計酬資格、市場條件及經營成本而異，可能沒有收益或產生虧損。本頁不保證任何收入，也不宣稱商品療效或逆齡效果。頁面中提及的收入金額為挑戰目標，並非 Super 已取得的收入，也不代表任何人必然達成；正式獎金制度與計酬條件，請以正式事業說明會及公司文件為準。</p>
+  <p class="disclaimer">為了解網站使用情況，記錄來源、關鍵字及隨機訪次編號，並統計後續問卷完成情況。</p>
 </footer>
 
 <nav class="dock" aria-label="快速行動">
   <div class="inner">
-    <a class="btn-gold" href="https://jenny5829085-hash.github.io/im-super/?path=business" target="_blank" rel="noopener">了解事業合作</a>
+    <a class="btn-gold" href="https://jenny5829085-hash.github.io/im-super/?path=business&amp;src=business&amp;entry=business-intro" target="_blank" rel="noopener">了解事業合作</a>
     <a class="btn-ghost" href="https://line.me/ti/p/~chinyuhsiu" target="_blank" rel="noopener">加 LINE 好友</a>
   </div>
 </nav>
 
+<!-- 品牌網址分享中心：請保留共用追蹤檔與事業頁轉入問卷的來源銜接 -->
+<script src="./im-super-tracking.js?v=2"></script>
 <script>
-(function(){
-  var params = new URLSearchParams(window.location.search);
-  var keyword = params.get('keyword');
-  var from = params.get('from');
-  if (!keyword && !from) return;
-  var links = document.querySelectorAll('a[href*="jenny5829085-hash.github.io/im-super/"]');
-  for (var i = 0; i < links.length; i++) {
-    try {
-      var url = new URL(links[i].href);
-      if (keyword && !url.searchParams.has('keyword')) url.searchParams.set('keyword', keyword);
-      if (from && !url.searchParams.has('from')) url.searchParams.set('from', from);
-      links[i].href = url.toString();
-    } catch (e) {}
-  }
-})();
+if (window.ImSuperTracking) {
+  window.ImSuperTracking.businessLinks();
+  window.ImSuperTracking.event("intro","");
+}
 </script>
 </body>
 </html>
