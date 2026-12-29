@@ -4442,8 +4442,14 @@
           ? document.fonts.ready : Promise.resolve();
         Promise.all([loadPdfLib(), fontsReady]).then(function () {
           built = buildPdfPages(reportEl);
+          /* 檔名帶完成年月日：以報告建立（問卷完成）日期為準，
+             例：我的凍齡回春生活藍圖-深度規劃-王小美-2026年12月29日.pdf */
+          var completedAt = state.reportCreatedAt ? new Date(state.reportCreatedAt) : new Date();
+          if (isNaN(completedAt.getTime())) completedAt = new Date();
+          var completedDate = reportDateText(completedAt).replace(/ /g, "");
           var filename = "我的凍齡回春生活藍圖-" + reportEdition() + "-" +
-            String(state.profile.name || "專屬報告").replace(/[\\/:*?"<>|]/g, "") + ".pdf";
+            String(state.profile.name || "專屬報告").replace(/[\\/:*?"<>|]/g, "") +
+            "-" + completedDate + ".pdf";
           return renderPdfPages(built.pages, filename, statusEl);
         }).then(function () {
           if (built && built.holder.parentNode) document.body.removeChild(built.holder);
