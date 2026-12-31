@@ -693,21 +693,6 @@
         background:linear-gradient(135deg,#ecd9ab 0%,#D4B478 55%,#c2a05e 100%);
         border:1px solid #b8934f;color:#402d16;box-shadow:0 14px 30px rgba(169,120,42,.32);
       }
-      .secondary-links{
-        display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
-        gap:2px 8px;margin-top:14px;text-align:center;
-      }
-      .secondary-links a,.secondary-links button{
-        display:inline-flex;align-items:center;min-height:44px;padding:8px 10px;
-        background:none;border:none;color:#565d6b;font-size:14.5px;font-weight:500;
-        letter-spacing:.03em;text-decoration:underline;text-underline-offset:5px;
-        text-decoration-color:var(--gold-soft);font-family:inherit;cursor:pointer;
-      }
-      .secondary-links a:hover,.secondary-links button:hover{color:var(--navy)}
-      .secondary-links a:focus-visible,.secondary-links button:focus-visible{
-        outline:2px solid var(--gold);outline-offset:2px;border-radius:8px;
-      }
-
       /* 事業發展藍圖：五大面向可展開摘要 */
       .blueprint{display:grid;gap:12px;margin-top:18px}
       .bp-section{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
@@ -821,6 +806,7 @@
       .success-block p{margin:12px 0 0;font-size:15.5px;line-height:1.9;color:var(--ink)}
       .success-actions{display:grid;gap:10px;margin-top:20px;text-align:left}
       .success-actions .btn{width:100%}
+      .completion-contacts{margin-top:18px}
       .success-actions .btn .btn-sub{display:block;width:100%;font-size:13.5px;font-weight:500;opacity:.85;letter-spacing:.02em}
       .biz-intro h2{margin-top:8px}
       .biz-section{margin-top:40px}
@@ -925,19 +911,6 @@
       .rec-card dl{margin:14px 0 0;display:grid;gap:10px}
       .rec-card dt{font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--pink-deep)}
       .rec-card dd{margin:3px 0 0;font-size:15px;line-height:1.9}
-      .week-grid{display:grid;gap:12px;margin-top:14px}
-      @media(min-width:560px){.week-grid{grid-template-columns:1fr 1fr}}
-      .week-card{background:linear-gradient(150deg,#fff,#fdf8ec);border:1px solid var(--line);border-radius:16px;padding:18px}
-      .week-card .w-label{margin:0;font-size:13px;font-weight:700;letter-spacing:.16em;color:var(--gold-ink)}
-      .week-card h4{font-family:"Noto Serif TC",serif;color:var(--navy);font-size:17px;font-weight:900;margin:7px 0 8px;line-height:1.55}
-      .week-card p{margin:0;font-size:14.5px;line-height:1.9}
-      .track-wrap{margin-top:16px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}
-      .track-title{margin:0;padding:14px 18px;font-family:"Noto Serif TC",serif;font-weight:900;color:var(--navy);background:#fdf6e7;font-size:16px}
-      table.track{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px}
-      table.track th,table.track td{border-top:1px solid var(--line);padding:11px 8px;text-align:left;vertical-align:top;line-height:1.65;overflow-wrap:anywhere}
-      table.track th{background:#fffdf8;color:var(--navy);font-weight:700}
-      table.track td{height:52px;color:var(--muted)}
-      table.track th:first-child,table.track td:first-child{width:17%;color:var(--navy);font-weight:700}
       .next-grid{display:grid;gap:12px;margin-top:14px}
       .next-entry{display:block;text-decoration:none;background:#fff;border:1px solid var(--gold-soft);border-radius:16px;padding:18px 20px;color:var(--ink);transition:background .18s ease,transform .18s ease}
       .next-entry:hover{background:#fffaf1}
@@ -979,7 +952,6 @@
       .pdf-footer .f-page{flex:none;font-variant-numeric:tabular-nums}
       /* PDF 頁面固定用桌面版面排版，不受手機視窗寬度影響 */
       .pdf-holder .dir-grid{grid-template-columns:1fr 1fr}
-      .pdf-holder .week-grid{grid-template-columns:1fr 1fr}
       .pdf-holder .report-cover{padding:52px 40px 44px}
       .pdf-holder .report-cover h2{font-size:38px}
       .pdf-holder .report-slogan{font-size:18px}
@@ -994,14 +966,14 @@
       @media print{
         @page{size:A4;margin:12mm}
         body{background:#fff}
-        .brand,footer,.report-tools,.report-status,.unlock-card,.success-block,.final-cta,.copy-box,.secondary-links{display:none !important}
+        .brand,footer,.report-tools,.report-status,.unlock-card,.success-block,.final-cta,.completion-contacts,.copy-box{display:none !important}
         .wrap{max-width:none;padding:0}
         .card{box-shadow:none;border:none;border-radius:0;padding:0}
         .card::before,.silk{display:none}
         .report-cover{break-inside:avoid;break-after:page}
         .report-chapter,.report-note,.report-sign,.health-alert{break-inside:avoid}
-        .dir-card,.rec-card,.week-card,.track-wrap,.next-entry{break-inside:avoid}
-        .dir-grid,.week-grid{grid-template-columns:1fr 1fr}
+        .dir-card,.rec-card,.next-entry{break-inside:avoid}
+        .dir-grid{grid-template-columns:1fr 1fr}
       }
     </style>
   </head>
@@ -3636,14 +3608,18 @@
           message: "Super，你好！我完成了凍齡回春問卷，想了解分享與轉介紹方式。" }
       };
 
-      function secondaryLinksHTML() {
-        return '<nav class="secondary-links" aria-label="其他入口">' +
-          '<a href="' + IG_URL + '" target="_blank" rel="noopener">追蹤 IG｜@chinyuhsi</a>' +
-          '<a href="' + lineMsgURL("Super，你好！我想加入「LINE 社群－人生第二成長圈」，請確認後再提供加入連結，謝謝！") +
-            '" target="_blank" rel="noopener">加入 LINE 社群－人生第二成長圈</a>' +
-          '<a href="' + LINE_ID_URL + '" target="_blank" rel="noopener">加 LINE 好友｜ID：chinyuhsiu</a>' +
-          '<button type="button" data-go-home>返回首頁</button>' +
-          '</nav>';
+      /* 完成頁固定聯繫入口：每個入口只出現一次，依序為
+         加入 LINE 好友 → 加入 LINE 社群 → 追蹤 Instagram → 返回首頁。
+         個人化交流若選了社群／暫無安排，統一由這裡呈現，不重複放按鈕。 */
+      function contactLinksHTML() {
+        return '<div class="success-actions completion-contacts">' +
+          '<a class="btn line" href="' + LINE_ID_URL + '" target="_blank" rel="noopener">加入 Super 的 LINE 好友 →</a>' +
+          '<a class="btn secondary" href="' + lineMsgURL("Super，你好！我完成了問卷，想加入「LINE 社群－人生第二成長圈」，請確認後再提供加入連結，謝謝！") + '" target="_blank" rel="noopener">加入 LINE 社群－人生第二成長圈' +
+            '<span class="btn-sub">一起學習、成長，交流，第一時間掌握最新活動資訊。</span></a>' +
+          '<a class="btn secondary" href="' + IG_URL + '" target="_blank" rel="noopener">追蹤 Super 的 Instagram →</a>' +
+          '<button type="button" class="btn secondary" data-go-home>返回首頁</button>' +
+          '</div>' +
+          '<p class="btn-hint">外部連結會開啟新分頁，這一頁會保留你的完成狀態。</p>';
       }
 
       function businessIntroHref() {
@@ -3657,12 +3633,16 @@
         if (state.path === "health") {
           /* 健康完成頁：只依填答者主動選擇的交流提供下一步，不強制導向事業；
              主動表達第二收入／事業興趣者，可自行選擇前往事業介紹或事業問卷。 */
-          var chosen = actionList().filter(function (a) {
+          var chosenAll = actionList().filter(function (a) {
             return HEALTH_ACTION_CARDS.some(function (c) { return c.v === a; });
+          });
+          /* 社群與返回首頁由固定聯繫入口統一呈現，個人化按鈕不重複 */
+          var chosen = chosenAll.filter(function (a) {
+            return a !== "community" && a !== "info";
           });
           var healthButtons = [];
           var healthHasLine = false;
-          if (!chosen.length) chosen = ["healthSecret", "community"];
+          if (!chosenAll.length) chosen = ["healthSecret"];
           chosen.forEach(function (a) {
             var cta = ACTION_CTA[a] || ACTION_CTA.info;
             if (cta.message) {
@@ -3684,17 +3664,20 @@
               '<button type="button" class="btn secondary" data-handoff-business>填寫久穩大事業問卷 →</button>' +
               '</div></div>';
           }
-          return '<div class="cta final-cta">' + healthButtons.join("") +
-            (healthHasLine ? '<p class="btn-hint">點按後會開啟 LINE，請確認收件人與訊息內容，再決定是否傳送。社群連結由 Super 確認後提供。</p>' : "") +
-            '</div>' + handoff + secondaryLinksHTML();
+          return (healthButtons.length
+            ? '<div class="cta final-cta">' + healthButtons.join("") +
+              (healthHasLine ? '<p class="btn-hint">點按後會開啟 LINE，請確認收件人與訊息內容，再決定是否傳送。社群連結由 Super 確認後提供。</p>' : "") +
+              '</div>'
+            : "") + handoff + contactLinksHTML();
         }
         var actions = actionList();
-        if (!actions.length) actions = ["info"];
         var cls = state.path === "both" ? "cta-both" : "cta-business";
         var seen = {};
         var hasLine = false;
         var buttons = [];
         actions.forEach(function (a) {
+          /* 社群與返回首頁由固定聯繫入口統一呈現，個人化按鈕不重複 */
+          if (a === "community" || a === "info") return;
           var key = a;
           /* 尚未參加說明會者先安排說明會，其他已選活動保留 */
           if (key === "oneOnOne" && state.attended !== "yes") key = "briefing";
@@ -3721,7 +3704,8 @@
             '<button type="button" class="btn secondary" data-handoff-health>填寫凍齡回春問卷 →</button>' +
             '</div></div>';
         }
-        return '<div class="cta final-cta">' + mainHTML + '</div>' + healthHandoff + secondaryLinksHTML();
+        return (buttons.length ? '<div class="cta final-cta">' + mainHTML + '</div>' : "") +
+          healthHandoff + contactLinksHTML();
       }
 
       function copyBoxHTML(mode) {
@@ -4147,20 +4131,8 @@
               "｜可以了解的保養知識：" + r.know + "｜可以開始建立的日常習慣：" + r.habit;
           })
         });
-        var weekFocus = data.topRecs.map(function (r) { return r.title; });
         chapters.push({
-          title: "第六章｜我的 30 天保養行動計畫",
-          paragraphs: ["用四週的時間，認識自己、建立習慣、記錄感受，再回顧規劃下一步。這是生活節奏的整理，不承諾特定天數內的保養成果。"],
-          bullets: [
-            "第一週｜認識目前的生活與保養狀態：記錄睡眠、飲食與精神感受，先看清自己的節奏，特別留意「" + weekFocus[0] + "」相關的日常狀況。",
-            "第二週｜建立適合自己的日常保養習慣：從「" + weekFocus[0] + "」開始，固定一個最小、做得到的小習慣。",
-            "第三週｜記錄生活狀態與個人感受：持續記錄，並加入「" + (weekFocus[1] || weekFocus[0]) + "」的日常安排，觀察自己的感受變化。",
-            "第四週｜回顧、整理並規劃下一步：回顧四週記錄，整理哪些習慣適合自己，規劃下一個月的保養重點" +
-              (weekFocus[2] ? "，並評估「" + weekFocus[2] + "」的開始時機。" : "。")
-          ]
-        });
-        chapters.push({
-          title: "第七章｜開啟我的健康美麗生活",
+          title: "第六章｜開啟我的健康美麗生活",
           paragraphs: ["藍圖完成後，你可以依自己的步調選擇下一步："],
           bullets: [
             "參加《健康與年輕的秘密》講座（時間1小時）：深入認識草本保養、商品知識與日常健康管理。",
@@ -4186,14 +4158,6 @@
           ch.bullets.forEach(function (b) { lines.push("・" + b); });
           lines.push("");
         });
-        if (!data.lite) {
-        lines.push("自我追蹤紀錄表（每週簡單記錄感受即可）");
-        lines.push("週次｜睡眠感受｜精神活力｜氣色與膚況｜本週小習慣");
-        ["第一週", "第二週", "第三週", "第四週"].forEach(function (w) {
-          lines.push(w + "｜　｜　｜　｜　");
-        });
-        lines.push("");
-        }
         lines.push("本報告為個人需求整理、健康教育與日常保養參考，不進行疾病診斷，不保證療效，");
         lines.push("也不宣稱任何產品可以治療疾病或逆轉老化。請勿自行停藥或以營養食品取代醫療；");
         lines.push("如有持續身體不適、懷孕、哺乳或正在服藥，請先由醫師或藥師評估適用性。");
@@ -4347,7 +4311,7 @@
       function unlockHTML() {
         if (state.version !== "lite") return "";
         return '<div class="unlock-card"><h3>想看更完整的專屬規劃嗎？</h3>' +
-          '<p>完整版會依你最近一個月的身體與生活狀態、外在與肌膚變化、人生階段保養與保養想法，整理七章深度規劃與 30 天保養行動計畫。已填寫的資料與答案會自動帶入，不需重複填寫。</p>' +
+          '<p>完整版會依你最近一個月的身體與生活狀態、外在與肌膚變化、人生階段保養與保養想法，整理六章深度規劃。已填寫的資料與答案會自動帶入，不需重複填寫。</p>' +
           '<button type="button" class="btn" data-unlock-full>解鎖我的完整凍齡回春生活藍圖 →</button></div>';
       }
       function chapterHTML(no, title, inner) {
@@ -4381,18 +4345,6 @@
             reportDisclaimerHTML(data) + unlockHTML() +
             '<p class="report-sign">期待與你相識。<span>I\'m Super｜高級服務・健康逆齡・信任成交・系統倍增・主權人生</span></p>';
         } else {
-          var weekFocus = data.topRecs.map(function (r) { return r.title; });
-          var weeks = [
-            ["第一週", "認識目前的生活與保養狀態",
-             "記錄睡眠、飲食與精神感受，先看清自己的節奏，特別留意「" + weekFocus[0] + "」相關的日常狀況。"],
-            ["第二週", "建立適合自己的日常保養習慣",
-             "從「" + weekFocus[0] + "」開始，固定一個最小、做得到的小習慣。"],
-            ["第三週", "記錄生活狀態與個人感受",
-             "持續記錄，並加入「" + (weekFocus[1] || weekFocus[0]) + "」的日常安排，觀察自己的感受變化。"],
-            ["第四週", "回顧、整理並規劃下一步",
-             "回顧四週記錄，整理哪些習慣適合自己，規劃下一個月的保養重點" +
-             (weekFocus[2] ? "，並評估「" + weekFocus[2] + "」的開始時機。" : "。")]
-          ];
           html += reportCoverHTML(data) + reportToolsHTML() +
             chapterHTML("第一章", "我的專屬生活藍圖",
               '<p><b>' + esc(state.profile.name) + '</b>，這是屬於你的《我的凍齡回春生活藍圖・深度規劃》。</p>' +
@@ -4417,20 +4369,7 @@
             chapterHTML("第五章", "我的專屬保養方向",
               '<p>依你的主要與次要需求，整理三項有優先順序的生活保養建議。從第一項開始，做得到、能持續最重要。</p>' +
               recCardsHTML(data)) +
-            chapterHTML("第六章", "我的 30 天保養行動計畫",
-              '<p>用四週的時間，認識自己、建立習慣、記錄感受，再回顧規劃下一步。這是生活節奏的整理，不承諾特定天數內的保養成果。</p>' +
-              '<div class="week-grid">' + weeks.map(function (w) {
-                return '<article class="week-card"><p class="w-label">' + esc(w[0]) + '</p>' +
-                  '<h4>' + esc(w[1]) + '</h4><p>' + esc(w[2]) + '</p></article>';
-              }).join("") + '</div>' +
-              '<div class="track-wrap"><p class="track-title">自我追蹤紀錄表</p>' +
-              '<table class="track"><thead><tr><th>週次</th><th>睡眠感受</th><th>精神活力</th>' +
-              '<th>氣色與膚況</th><th>本週小習慣</th></tr></thead><tbody>' +
-              weeks.map(function (w) {
-                return '<tr><td>' + esc(w[0]) + '</td><td></td><td></td><td></td><td></td></tr>';
-              }).join("") + '</tbody></table></div>' +
-              '<p class="fineprint">每週簡單記錄感受即可，不需要追求完美數字；感受的變化，就是調整下一步的依據。</p>') +
-            chapterHTML("第七章", "開啟我的健康美麗生活",
+            chapterHTML("第六章", "開啟我的健康美麗生活",
               '<p>藍圖完成後，你可以依自己的步調選擇下一步：</p>' + nextEntriesHTML()) +
             reportDisclaimerHTML(data) +
             '<p class="report-sign">期待與你相識。<span>I\'m Super｜高級服務・健康逆齡・信任成交・系統倍增・主權人生</span></p>';
@@ -4652,7 +4591,9 @@
           body: "你的資料已成功送出。Super 會依你選擇的行動與你聯繫，陪你把身體照顧好，也把事業一步步建立起來。"
         }
       };
-      function successBlockHTML() {
+      /* 完成頁順序：資料提交成功與感謝文字 → 個人化交流按鈕（finalCtaHTML）
+         → LINE 好友 → LINE 社群 → Instagram → 返回首頁（contactLinksHTML） */
+      function successThanksHTML() {
         if (!state.submitted) return "";
         var thanks = THANKS_COPY[state.path] || THANKS_COPY.health;
         var regionNote = regionUnable()
@@ -4661,14 +4602,12 @@
         return '<div class="success-block">' +
           '<p style="margin-top:0">' + esc(thanks.body) + '<br />每一次認真對待自己的決定，都值得被珍惜。<br />期待與你相識。</p>' +
           regionNote +
-          '<div class="success-actions">' +
-            '<a class="btn line" href="' + LINE_ID_URL + '" target="_blank" rel="noopener">加入 Super 的 LINE 好友 →</a>' +
-            '<a class="btn secondary" href="' + lineMsgURL("Super，你好！我完成了問卷，想加入「LINE 社群－人生第二成長圈」，請確認後再提供加入連結，謝謝！") + '" target="_blank" rel="noopener">加入 LINE 社群－人生第二成長圈' +
-              '<span class="btn-sub">一起學習、成長，交流，第一時間掌握最新活動資訊。</span></a>' +
-            '<a class="btn secondary" href="' + IG_URL + '" target="_blank" rel="noopener">追蹤 Super 的 Instagram →</a>' +
-          '</div>' +
-          '<p class="btn-hint">外部連結會開啟新分頁，這一頁會保留你的完成狀態。</p>' +
           '</div>';
+      }
+      /* 結果頁整理失敗時的備援完成頁：感謝文字＋固定聯繫入口 */
+      function successBlockHTML() {
+        if (!state.submitted) return "";
+        return successThanksHTML() + contactLinksHTML();
       }
 
       function renderResult() {
@@ -4698,7 +4637,7 @@
             '<p class="lede">從認識自己的目標、能力與價值觀開始，規劃值得長期經營的事業。</p>' +
             blueprintHTML() + cultureHTML();
         }
-        stage.innerHTML = '<div class="fade">' + body + successBlockHTML() + finalCtaHTML() + copyBoxHTML() +
+        stage.innerHTML = '<div class="fade">' + body + successThanksHTML() + finalCtaHTML() + copyBoxHTML() +
           '<p class="result-sign">期待與你相識。' +
           '<span>I’m Super｜高級服務・健康逆齡・信任成交・系統倍增・主權人生</span></p></div>';
         bindResult();
