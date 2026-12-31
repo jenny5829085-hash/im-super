@@ -873,6 +873,10 @@
       .report-tools .btn{width:100%;font-family:inherit;cursor:pointer;padding:14px 16px;font-size:15.5px}
       .report-tools .btn:disabled{opacity:.55;cursor:wait}
       .report-status{margin:8px 0 0;text-align:center;font-size:13.5px;line-height:1.7;color:var(--navy);min-height:1.7em}
+      .pdf-save{display:grid;gap:10px;margin-top:12px}
+      .pdf-save[hidden]{display:none}
+      .pdf-save .btn{width:100%;font-family:inherit;cursor:pointer;padding:16px;font-size:16.5px;font-weight:900;text-align:center;text-decoration:none}
+      .pdf-save .pdf-save-note{margin:0;text-align:center;font-size:13.5px;line-height:1.8;color:var(--muted)}
       .unlock-card{
         margin-top:18px;border-radius:18px;padding:24px 22px;text-align:center;color:#f3ead8;
         background:linear-gradient(150deg,#16233f,#1b2a4a 55%,#2c3e63);
@@ -966,7 +970,7 @@
       @media print{
         @page{size:A4;margin:12mm}
         body{background:#fff}
-        .brand,footer,.report-tools,.report-status,.unlock-card,.success-block,.final-cta,.completion-contacts,.copy-box{display:none !important}
+        .brand,footer,.report-tools,.report-status,.pdf-save,.unlock-card,.success-block,.final-cta,.completion-contacts,.copy-box{display:none !important}
         .wrap{max-width:none;padding:0}
         .card{box-shadow:none;border:none;border-radius:0;padding:0}
         .card::before,.silk{display:none}
@@ -4306,7 +4310,8 @@
           '<button type="button" class="btn primary" data-download-pdf>下載個人專屬 PDF</button>' +
           '<a class="btn line" href="' + LINE_ID_URL + '" target="_blank" rel="noopener">加入 Super 的 LINE 好友</a>' +
           '<a class="btn secondary" href="' + IG_URL + '" target="_blank" rel="noopener">追蹤 Super 的 Instagram</a>' +
-          '</div><p class="report-status" data-report-status aria-live="polite"></p>';
+          '</div><div class="pdf-save" data-pdf-save hidden></div>' +
+          '<p class="report-status" data-report-status aria-live="polite"></p>';
       }
       function unlockHTML() {
         if (state.version !== "lite") return "";
@@ -4386,23 +4391,38 @@
       function loadScriptOnce(src) {
         return new Promise(function (resolve, reject) {
           var s = document.createElement("script");
+          var timer = setTimeout(function () { reject(new Error("pdf-lib-timeout")); }, 20000);
           s.src = src;
-          s.onload = function () { resolve(); };
-          s.onerror = function () { reject(new Error("pdf-lib")); };
+          s.onload = function () { clearTimeout(timer); resolve(); };
+          s.onerror = function () { clearTimeout(timer); reject(new Error("pdf-lib")); };
           document.head.appendChild(s);
+        });
+      }
+      /* 主來源載入失敗時自動改用備援來源，不讓客人卡在「產生中」 */
+      function loadScriptWithFallback(srcs) {
+        return loadScriptOnce(srcs[0]).catch(function (err) {
+          if (srcs.length < 2) throw err;
+          return loadScriptWithFallback(srcs.slice(1));
         });
       }
       function loadPdfLib() {
         if (window.html2canvas && window.jspdf && window.jspdf.jsPDF) return Promise.resolve();
         if (pdfLibPromise) return pdfLibPromise;
         pdfLibPromise = Promise.all([
-          loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),
-          loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")
+          loadScriptWithFallback([
+            "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+            "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"
+          ]),
+          loadScriptWithFallback([
+            "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+            "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"
+          ])
         ]).then(function () {
           if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
             throw new Error("pdf-lib");
           }
-        }, function (err) {
+        }).catch(function (err) {
+          /* 失敗就清掉，下一次點按重新載入（預載失敗也不會卡死） */
           pdfLibPromise = null;
           throw err;
         });
@@ -4413,7 +4433,7 @@
          結尾的提醒與落款綁在一起，不會被拆散。 */
       function buildPdfPages(reportEl) {
         var clone = reportEl.cloneNode(true);
-        clone.querySelectorAll(".report-tools,.report-status,.unlock-card").forEach(function (n) {
+        clone.querySelectorAll(".report-tools,.report-status,.pdf-save,.unlock-card").forEach(function (n) {
           n.parentNode.removeChild(n);
         });
         var blocks = Array.prototype.slice.call(clone.children);
@@ -4491,7 +4511,8 @@
                 (i + 1) + " / " + pages.length + " 頁）";
             }
             return window.html2canvas(page, {
-              scale: 2, useCORS: true, backgroundColor: "#fffdf8", logging: false
+              /* 手機記憶體有限：倍率 1.6 已足夠清晰，產生更快、不易中斷 */
+              scale: 1.6, useCORS: true, backgroundColor: "#fffdf8", logging: false
             });
           }).then(function (canvas) {
             if (i > 0) doc.addPage();
@@ -4500,10 +4521,13 @@
             var ratio = Math.min(210 / canvas.width, 297 / canvas.height);
             var w = canvas.width * ratio;
             var h = canvas.height * ratio;
-            doc.addImage(canvas.toDataURL("image/jpeg", 0.96), "JPEG", (210 - w) / 2, 0, w, h);
+            doc.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", (210 - w) / 2, 0, w, h);
           });
         });
-        return chain.then(function () { doc.save(filename); });
+        /* 不直接 doc.save：手機（尤其 iPhone 與 LINE／IG 內建瀏覽器）
+           不接受程式在非點按當下自動下載，點了會像沒反應。
+           先產生檔案，再交給客人親手點「儲存」按鈕觸發。 */
+        return chain.then(function () { return doc.output("blob"); });
       }
       function recordReportDownload() {
         if (!SUBMIT_ENDPOINT || !state.reportId) return;
@@ -4522,6 +4546,78 @@
           }).catch(function () { /* 下載紀錄同步失敗不影響客人下載 */ });
         } catch (e) { /* 同上 */ }
       }
+      var pdfObjectUrl = "";
+      /* PDF 產生完成後，顯示客人親手點按的儲存入口：
+         1) 「點此儲存 PDF」真連結（點按當下觸發下載，手機才接受）
+         2) 支援分享檔案的裝置（iPhone）另給「分享／儲存到檔案」
+         電腦與 Android 另自動觸發一次下載，儲存按鈕保留當備援。 */
+      function presentPdfSave(blob, filename, statusEl) {
+        var saveArea = stage.querySelector("[data-pdf-save]");
+        if (pdfObjectUrl) { try { URL.revokeObjectURL(pdfObjectUrl); } catch (e) {} }
+        pdfObjectUrl = URL.createObjectURL(blob);
+        var ua = navigator.userAgent || "";
+        var isIOS = /iPhone|iPad|iPod/i.test(ua) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        var inApp = /Line\/|Instagram|FBAN|FBAV|Threads/i.test(ua);
+        var recorded = false;
+        function recordOnce() {
+          if (recorded) return;
+          recorded = true;
+          recordReportDownload();
+        }
+        if (saveArea) {
+          saveArea.innerHTML = "";
+          var saveLink = document.createElement("a");
+          saveLink.className = "btn primary";
+          saveLink.href = pdfObjectUrl;
+          saveLink.download = filename;
+          saveLink.textContent = "⬇ 點此儲存 PDF";
+          if (isIOS || inApp) {
+            /* iPhone／App 內建瀏覽器會忽略 download 屬性：
+               用新分頁開啟 PDF 檢視，再由分享選單儲存到檔案 */
+            saveLink.target = "_blank";
+            saveLink.rel = "noopener";
+          }
+          saveLink.addEventListener("click", recordOnce);
+          saveArea.appendChild(saveLink);
+          var file = null;
+          try { file = new File([blob], filename, { type: "application/pdf" }); } catch (e) {}
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+            var shareBtn = document.createElement("button");
+            shareBtn.type = "button";
+            shareBtn.className = "btn secondary";
+            shareBtn.textContent = "分享／儲存到檔案";
+            shareBtn.addEventListener("click", function () {
+              recordOnce();
+              navigator.share({ files: [file], title: filename }).catch(function () {});
+            });
+            saveArea.appendChild(shareBtn);
+          }
+          var note = document.createElement("p");
+          note.className = "pdf-save-note";
+          note.textContent = (isIOS || inApp)
+            ? "點「點此儲存 PDF」開啟後，按分享圖示選「儲存到檔案」即可保存；也可以用「分享／儲存到檔案」直接存。"
+            : "如果下載沒有自動開始，點上面的「點此儲存 PDF」即可。";
+          saveArea.appendChild(note);
+          saveArea.hidden = false;
+          saveArea.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        if (!isIOS && !inApp) {
+          /* 電腦／Android：自動下載一次，儲存按鈕留作備援 */
+          var auto = document.createElement("a");
+          auto.href = pdfObjectUrl;
+          auto.download = filename;
+          document.body.appendChild(auto);
+          auto.click();
+          document.body.removeChild(auto);
+          recordOnce();
+        }
+        if (statusEl) {
+          statusEl.textContent = (isIOS || inApp)
+            ? "PDF 已產生完成，請點上面的「點此儲存 PDF」保存。"
+            : "PDF 已下載完成，祝你把自己養得越來越好。";
+        }
+      }
       function downloadReportPdf(btn, statusEl) {
         var reportEl = stage.querySelector("[data-report]");
         if (!reportEl || btn.disabled) return;
@@ -4530,6 +4626,7 @@
         btn.textContent = "PDF 產生中，請稍候…";
         if (statusEl) statusEl.textContent = "正在產生你的個人專屬 PDF…";
         var built = null;
+        var filename = "";
         var fontsReady = (document.fonts && document.fonts.ready)
           ? document.fonts.ready : Promise.resolve();
         Promise.all([loadPdfLib(), fontsReady]).then(function () {
@@ -4539,18 +4636,17 @@
           var completedAt = state.reportCreatedAt ? new Date(state.reportCreatedAt) : new Date();
           if (isNaN(completedAt.getTime())) completedAt = new Date();
           var completedDate = reportDateText(completedAt).replace(/ /g, "");
-          var filename = "我的凍齡回春生活藍圖-" + reportEdition() + "-" +
+          filename = "我的凍齡回春生活藍圖-" + reportEdition() + "-" +
             String(state.profile.name || "專屬報告").replace(/[\\/:*?"<>|]/g, "") +
             "-" + completedDate + ".pdf";
           return renderPdfPages(built.pages, filename, statusEl);
-        }).then(function () {
+        }).then(function (blob) {
           if (built && built.holder.parentNode) document.body.removeChild(built.holder);
-          recordReportDownload();
-          if (statusEl) statusEl.textContent = "PDF 已下載完成，祝你把自己養得越來越好。";
+          presentPdfSave(blob, filename, statusEl);
         }).catch(function () {
           if (built && built.holder.parentNode) document.body.removeChild(built.holder);
           if (statusEl) statusEl.textContent =
-            "PDF 產生沒有成功，請檢查網路後再試一次；你的報告仍完整保留在這一頁，也可以先截圖保存。";
+            "PDF 產生沒有成功，請檢查網路後再點一次「下載個人專屬 PDF」；你的報告仍完整保留在這一頁，也可以先截圖保存。";
         }).then(function () {
           btn.disabled = false;
           btn.textContent = original;
@@ -4558,6 +4654,8 @@
       }
       function bindReport() {
         var pdfBtn = stage.querySelector("[data-download-pdf]");
+        /* 報告一顯示就先預載 PDF 工具，客人點下載時直接產生、不必等載入 */
+        if (pdfBtn) loadPdfLib().catch(function () {});
         if (pdfBtn) pdfBtn.addEventListener("click", function () {
           downloadReportPdf(pdfBtn, stage.querySelector("[data-report-status]"));
         });
