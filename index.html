@@ -1002,12 +1002,10 @@
     <script>
       var IG_URL = "https://www.instagram.com/chinyuhsi";
       var LINE_ID_URL = "https://line.me/ti/p/~chinyuhsiu";
-      /* 事業介紹頁（正式網址）：問卷完成頁的「先閱讀／回看事業合作介紹」入口。
-         事業介紹頁的事業問卷按鈕統一連到問卷並帶來源標記
+      /* 事業介紹頁的事業問卷按鈕統一連到問卷並帶來源標記
          ?path=business&entry=business-intro（原有 from／keyword／invite 參數一併保留），
          問卷據此直接進入久穩大事業版本選擇（精簡版 6 題／完整版 12 題）；
          一般開啟（無此標記）一律回封面，來源參數只記錄、不跳過封面。 */
-      var BUSINESS_INTRO_URL = "https://jenny5829085-hash.github.io/im-super/business.html";
       var COMMUNITY_NAME = "LINE 社群－人生第二成長圈";
       /* 資料送出後台（私人 Google 試算表＋Apps Script）：Super 完成 Google 授權部署後，
          把 Web App 網址填在這裡。未設定時送出會顯示失敗並保留內容，不會假裝成功。 */
@@ -1136,7 +1134,6 @@
         { v: "info", id: "A01-06", l: "目前暫無後續交流安排", s: "現階段尚未安排進一步行動。", x: 1 }
       ];
       var ACTION_CARDS = [
-        { v: "businessInfo", id: "A02-01", l: "📖 先閱讀完整事業合作介紹", s: "閱讀完整事業合作介紹，了解商品、制度、成本與經營方式，再決定下一步。完成問卷後，於完成頁開啟。" },
         { v: "briefing", id: "A02-02", l: "💎 參加《正式事業說明會》講座", s: "完整認識產業商機、商品競爭力、商業模式與教育系統。時間1小時。" },
         { v: "oneOnOne", id: "A02-03", l: "🤝 說明會後一對一事業交流", s: "完成《正式事業說明會》講座後，由 Super 與高階事業領導者共同交流個人事業發展方向。" },
         { v: "teamEvent", id: "A02-04", l: "✨ 參加 The ONE 團隊實體活動", s: "親身感受團隊文化、學習氛圍與人際交流。" },
@@ -1147,34 +1144,18 @@
       var BOTH_ACTION_CARDS = [
         { v: "healthSecret", id: "A03-01", l: "🌿 參加《健康與年輕的秘密》講座", s: "認識草本智慧與日常健康美麗管理，從照顧自己開始。時間1小時。" },
         { v: "familyCare", id: "A03-02", l: "💗 個人與家庭健康保養交流", s: "了解適合自己與家人的日常保養方式。" },
-        { v: "businessInfo", id: "A03-03", l: "📖 先閱讀完整事業合作介紹", s: "閱讀完整事業合作介紹，了解商品、制度、成本與經營方式，再決定下一步。完成問卷後，於完成頁開啟。" },
         { v: "briefing", id: "A03-04", l: "💎 參加《正式事業說明會》講座", s: "完整認識產業商機、商品競爭力、商業模式與教育系統。時間1小時。" },
         { v: "oneOnOne", id: "A03-05", l: "🤝 說明會後一對一事業交流", s: "完成《正式事業說明會》講座後，由 Super 與高階事業領導者共同交流個人事業發展方向。" },
         { v: "teamEvent", id: "A03-06", l: "✨ 參加 The ONE 團隊實體活動", s: "親身感受團隊文化、學習氛圍與人際交流。" },
         { v: "community", id: "A03-07", l: "🌱 先加入 LINE 社群－人生第二成長圈", s: "一起學習、成長，交流，第一時間掌握最新活動資訊。" },
         { v: "info", id: "A03-08", l: "目前暫無後續交流安排", s: "現階段尚未安排進一步行動。", x: 1 }
       ];
-      /* 智慧來源分流：同一選項識別碼（A02-01／A03-03）與答案值（businessInfo）不變，
-         僅顯示文字依來源切換——一般入口「先閱讀」，事業介紹頁進入「回看」；
-         CRM 標籤統一為「事業資料了解意向」，不重複分類。 */
-      var BUSINESS_INFO_LABEL = "📖 先閱讀完整事業合作介紹";
-      var BUSINESS_INFO_LABEL_RETURN = "📖 回看事業合作介紹";
-      var BUSINESS_INFO_TAG = "事業資料了解意向";
       function fromBusinessIntro() {
         return !!(typeof state !== "undefined" && state && state.fromBusinessIntro);
       }
-      function businessInfoLabel() {
-        return fromBusinessIntro() ? BUSINESS_INFO_LABEL_RETURN : BUSINESS_INFO_LABEL;
-      }
       function actionCardsFor(path) {
-        var cards = path === "health" ? HEALTH_ACTION_CARDS :
+        return path === "health" ? HEALTH_ACTION_CARDS :
           (path === "both" ? BOTH_ACTION_CARDS : ACTION_CARDS);
-        if (!fromBusinessIntro()) return cards;
-        return cards.map(function (c) {
-          if (c.v !== "businessInfo") return c;
-          return { v: c.v, id: c.id, l: BUSINESS_INFO_LABEL_RETURN,
-            s: "回看事業合作介紹，重新確認商品、制度、成本與經營方式。完成問卷後，於完成頁開啟。" };
-        });
       }
       var VISION_TITLE = "未來三年，你最期待自己的人生產生什麼改變？";
       var VISION_HINT = "可以是健康、美麗、財富、家庭、事業、生活品質，或任何期待實現的夢想。";
@@ -2849,12 +2830,10 @@
           ACTION_CARDS.concat(HEALTH_ACTION_CARDS, BOTH_ACTION_CARDS)
             .filter(function (c) { return c.v === v; })[0];
       }
-      /* canonical=true 時 businessInfo 一律用統一文字，CRM 不因來源顯示文字不同而重複分類 */
-      function actionLabels(canonical) {
+      function actionLabels() {
         return actionList().map(function (v) {
           var card = actionCardByValue(v);
           var label = card ? card.l : v;
-          if (canonical && v === "businessInfo") label = BUSINESS_INFO_LABEL;
           if (v === "healthSecret" || v === "briefing") label += "（時間1小時）";
           return label;
         });
@@ -2864,9 +2843,6 @@
           var card = actionCardByValue(v);
           return card && card.id ? card.id : v;
         });
-      }
-      function businessInfoSelected() {
-        return actionList().indexOf("businessInfo") >= 0;
       }
       function attendedText() {
         if (state.attended === "yes") return "已參加《正式事業說明會》講座";
@@ -3000,7 +2976,7 @@
             no: i + 1, key: q.key, questionId: q.qid || q.key,
             stage: q.stage, title: q.title,
             type: q.type === "multi" ? "複選" : (q.type === "open" ? "開放選填" : "單選"),
-            answer: q.key === "action" ? actionLabels(true).join("、") : joinAns(q.key),
+            answer: q.key === "action" ? actionLabels().join("、") : joinAns(q.key),
             answerValues: selected,
             optionIds: q.type === "open" ? [] : selected.map(function (v) {
               var opt = q.options[values.indexOf(v)];
@@ -3019,7 +2995,7 @@
             stage: k === "action" && state.path === "health" ? "交流選擇（不計入核心題數）" : "接續帶入保留",
             title: ANSWER_TITLES[k],
             type: Array.isArray(v) ? "複選" : (k === "visionOpen" ? "開放選填" : "單選"),
-            answer: k === "action" ? actionLabels(true).join("、") : joinAns(k),
+            answer: k === "action" ? actionLabels().join("、") : joinAns(k),
             answerValues: Array.isArray(v) ? v.slice() : [v],
             optionIds: k === "action"
               ? actionList().map(function (av) {
@@ -3074,11 +3050,11 @@
           },
           answers: answers,
           healthAlertCheck: alertQ ? { title: alertQ.alertTitle, answer: alertAnswerText() } : null,
-          selectedActions: actionLabels(true),
+          selectedActions: actionLabels(),
           selectedActionIds: selectedActionIds(),
-          /* 事業資料了解意向：與顯示文字無關的統一 CRM 標籤（相容欄位，後台不需修改） */
-          businessInfoIntent: businessInfoSelected(),
-          businessInfoTag: businessInfoSelected() ? BUSINESS_INFO_TAG : "",
+          /* 相容既有後台欄位：該交流選項已移除，固定送出 false／空字串，後台不需修改 */
+          businessInfoIntent: false,
+          businessInfoTag: "",
           attendedBriefing: attendedText(),
           channels: sup.channels.slice(),
           contacts: contacts,
@@ -3120,8 +3096,8 @@
             path: URL_PATH, invite: URL_INVITE, entryRoute: ENTRY_ROUTE,
             fromBusinessIntro: fromBusinessIntro(),
             page: fromBusinessIntro() ? "事業介紹頁" : "",
-            businessInfoIntent: businessInfoSelected(),
-            businessInfoTag: businessInfoSelected() ? BUSINESS_INFO_TAG : "",
+            businessInfoIntent: false,
+            businessInfoTag: "",
             version: versionLabel(state.version), submittedDate: submittedDate,
             repeatSubmission: ""
           },
@@ -3304,8 +3280,7 @@
           "目前暫無參與意願": "B05｜暫無意願"
         };
         if (bizMap[ans("bizModel")]) tags.push(bizMap[ans("bizModel")]);
-        actionLabels(true).forEach(function (label) { tags.push("交流｜" + label); });
-        if (businessInfoSelected()) tags.push(BUSINESS_INFO_TAG);
+        actionLabels().forEach(function (label) { tags.push("交流｜" + label); });
         return tags;
       }
       function computeTags() {
@@ -3325,7 +3300,7 @@
         var healthExpressed = memberCats.indexOf("會員消費") >= 0 ||
           actions.indexOf("familyCare") >= 0 || (healthGoals.length >= 1 && habitWilling);
         var bizAction = actions.some(function (a) {
-          return ["briefing", "oneOnOne", "businessInfo"].indexOf(a) >= 0;
+          return ["briefing", "oneOnOne"].indexOf(a) >= 0;
         });
 
         /* A｜長期愛用者潛力：主動表達會員消費或家庭保養交流 */
@@ -3346,9 +3321,9 @@
         if ((healthExpressed && bizExpressed) ||
             (state.path === "both" && healthGoals.length >= 1 && bizExpressed && hasAction))
           tags.push("D");
-        /* E｜持續學習培育型：選擇先閱讀事業合作介紹、講座或社群等資訊型下一步 */
+        /* E｜持續學習培育型：選擇講座或社群等資訊型下一步 */
         var learning = actions.some(function (a) {
-              return ["community", "healthSecret", "businessInfo"].indexOf(a) >= 0;
+              return ["community", "healthSecret"].indexOf(a) >= 0;
             }) || memberCats.indexOf("資訊了解") >= 0 ||
             bizModel === "尚無經驗，願意了解商品、制度、成本與風險" ||
             ans("habitWill") === "想先了解適合自己的方式";
@@ -3397,8 +3372,6 @@
         var actions = actionList();
         var healthTags = computeHealthTags();
         if (healthTags.indexOf("H05") >= 0) out.push("事業問卷／事業合作介紹頁（取得意願後提供）");
-        if (actions.indexOf("businessInfo") >= 0)
-          out.push("先閱讀完整事業合作介紹（完成頁提供事業介紹頁入口）｜" + BUSINESS_INFO_TAG);
         if (actions.indexOf("healthSecret") >= 0) out.push("《健康與年輕的秘密》講座（時間1小時）");
         if (actions.indexOf("familyCare") >= 0) out.push("個人與家庭健康保養交流");
         if (actions.indexOf("shareReferral") >= 0) out.push("分享與轉介紹方式交流");
@@ -3597,8 +3570,6 @@
           message: "Super，你好！我完成了問卷，希望參加《健康與年輕的秘密》講座（時間1小時），請提供近期活動資訊。" },
         briefing: { label: "💎 預約《正式事業說明會》講座（時間1小時）→",
           message: "Super，你好！我完成了問卷，希望參加《正式事業說明會》講座（時間1小時），請提供近期活動資訊。" },
-        /* 完成頁才提供事業介紹頁入口：先完成問卷與資料提交，避免作答中途離開遺失資料 */
-        businessInfo: { label: "📖 先閱讀完整事業合作介紹 →", href: BUSINESS_INTRO_URL, message: null },
         oneOnOne: { label: "🤝 說明會後一對一事業交流 →",
           message: "Super，你好！我完成了問卷，已參加《正式事業說明會》講座，希望預約進階一對一事業交流，請協助確認與安排。" },
         teamEvent: { label: "✨ 了解 The ONE 團隊實體活動 →",
@@ -3626,13 +3597,6 @@
           '<p class="btn-hint">外部連結會開啟新分頁，這一頁會保留你的完成狀態。</p>';
       }
 
-      function businessIntroHref() {
-        var params = [];
-        if (URL_FROM && !FROM_BUSINESS_INTRO_URL) params.push("from=" + encodeURIComponent(URL_FROM));
-        if (URL_KEYWORD) params.push("keyword=" + encodeURIComponent(URL_KEYWORD));
-        if (URL_INVITE) params.push("invite=" + encodeURIComponent(URL_INVITE));
-        return BUSINESS_INTRO_URL + (params.length ? "?" + params.join("&") : "");
-      }
       function finalCtaHTML() {
         if (state.path === "health") {
           /* 健康完成頁：只依填答者主動選擇的交流提供下一步，不強制導向事業；
@@ -3688,10 +3652,7 @@
           if (seen[key]) return;
           seen[key] = true;
           var cta = ACTION_CTA[key] || ACTION_CTA.info;
-          if (cta.href) {
-            var hrefLabel = key === "businessInfo" ? businessInfoLabel() + " →" : cta.label;
-            buttons.push('<a class="btn main-cta ' + cls + '" href="' + esc(businessIntroHref()) + '" target="_blank" rel="noopener">' + esc(hrefLabel) + '</a>');
-          } else if (cta.message) {
+          if (cta.message) {
             hasLine = true;
             buttons.push('<a class="btn main-cta ' + cls + '" href="' + lineMsgURL(cta.message) + '" target="_blank" rel="noopener">' + esc(cta.label) + '</a>');
           } else {
@@ -4217,7 +4178,7 @@
           careBudget: ans("budgetFuture") || "",
           longTermWillingness: ans("habitWill") || "",
           memberAcceptance: joinAns("memberAccept"),
-          nextAction: actionLabels(true),
+          nextAction: actionLabels(),
           downloadRecord: { downloaded: false, downloadedAt: "", count: 0 },
           followUpDate: follow.getFullYear() + "-" + pad(follow.getMonth() + 1) + "-" + pad(follow.getDate()),
           chapters: chapters,
